@@ -1,0 +1,19 @@
+# Evidencias en bruto: se generan en el laboratorio y no se publican
+evidencias/
+*.dat
+lynis.log
+lynis-report.dat
+
+# Nunca subir material sensible
+*.key
+*_rsa
+*_ed25519
+id_*
+known_hosts
+authorized_keys
+*.pem
+
+# Sistema operativo
+Thumbs.db
+desktop.ini
+.DS_Store
