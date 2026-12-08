@@ -1,5 +1,7 @@
 # Linux Server Hardening & Security Baseline
 
+[![CI](https://github.com/Jait-123/linux-hardening-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/Jait-123/linux-hardening-lab/actions/workflows/ci.yml)
+
 Hardening an Ubuntu Server 24.04 LTS host from its default installation to a
 measured, verifiable baseline — and building the tooling to prove it stays that
 way.

@@ -1,5 +1,7 @@
 # Hardening de servidor Linux y línea base de seguridad
 
+[![CI](https://github.com/Jait-123/linux-hardening-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/Jait-123/linux-hardening-lab/actions/workflows/ci.yml)
+
 Endurecimiento de un Ubuntu Server 24.04 LTS desde su instalación por defecto
 hasta una línea base medible y verificable, con la automatización necesaria para
 demostrar que se mantiene.
