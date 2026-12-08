@@ -5,7 +5,10 @@
   ansible.builtin.meta: flush_handlers
 
 - name: Verificacion final
-  when: hardening_run_audit | bool
+  # En --check no se ha aplicado nada: auditar ese estado no aporta.
+  when:
+    - hardening_run_audit | bool
+    - not ansible_check_mode
   block:
     - name: Copiar audit.sh al host
       ansible.builtin.copy:

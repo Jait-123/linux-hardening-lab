@@ -31,6 +31,8 @@
     name: "{{ item }}"
     enabled: true
     state: started
+  # En --check sobre un host limpio el paquete aun no esta instalado.
+  ignore_errors: "{{ ansible_check_mode }}"
   loop:
     - unattended-upgrades.service
     - apt-daily.timer

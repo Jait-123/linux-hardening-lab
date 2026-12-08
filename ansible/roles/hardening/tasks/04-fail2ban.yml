@@ -16,6 +16,8 @@
     name: fail2ban
     enabled: true
     state: started
+  # En --check sobre un host limpio el paquete aun no esta instalado.
+  ignore_errors: "{{ ansible_check_mode }}"
 
 - name: Cargar jail.local antes de seguir
   ansible.builtin.meta: flush_handlers

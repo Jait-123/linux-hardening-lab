@@ -32,6 +32,7 @@
   ansible.builtin.command: lsmod
   register: hardening_lsmod
   changed_when: false
+  check_mode: false
   # Un kernel sin modulos cargables no tiene /proc/modules: nada que descargar.
   failed_when: false
 

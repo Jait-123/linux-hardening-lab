@@ -16,6 +16,8 @@
     name: auditd
     enabled: true
     state: started
+  # En --check sobre un host limpio el paquete aun no esta instalado.
+  ignore_errors: "{{ ansible_check_mode }}"
 
 - name: Cargar las reglas en el kernel antes de seguir
   ansible.builtin.meta: flush_handlers
