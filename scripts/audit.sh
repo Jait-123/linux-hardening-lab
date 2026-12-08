@@ -3,7 +3,7 @@
 # audit.sh - Verifica el ESTADO EFECTIVO de los controles de hardening.
 #
 # Proyecto 1 - Linux Server Hardening & Security Baseline
-# Autor: Luis Jair
+# Autor: Luis Jair Santa Cruz
 #
 # PRINCIPIO DE DISENO
 # Cada control se comprueba consultando el estado real del sistema
