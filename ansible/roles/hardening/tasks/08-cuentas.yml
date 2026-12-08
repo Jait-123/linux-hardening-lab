@@ -13,6 +13,14 @@
     line: "{{ item.key }} = {{ item.value }}"
   loop: "{{ hardening_pwquality | dict2items }}"
 
+# Sin enforce_for_root, pwquality solo AVISA a root ("BAD PASSWORD") y acepta
+# la contrasena en el segundo intento. Observado en la VM del laboratorio.
+- name: Aplicar la politica de contrasenas tambien a root
+  ansible.builtin.lineinfile:
+    path: /etc/security/pwquality.conf
+    regexp: '^#?\s*enforce_for_root\b'
+    line: enforce_for_root
+
 # ENCRYPT_METHOD y SHA_CRYPT_MIN_ROUNDS de login.defs se mantienen (los usan
 # herramientas de shadow), pero NO deciden el hash de passwd: lo decide
 # pam_unix en common-password. Ver la tarea "Hash SHA-512 ..." mas abajo.
