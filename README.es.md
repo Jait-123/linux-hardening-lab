@@ -1,6 +1,6 @@
 # Hardening de servidor Linux y línea base de seguridad
 
-[![CI](https://github.com/Jait-123/linux-hardening-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/Jait-123/linux-hardening-lab/actions/workflows/ci.yml)
+[![CI](https://github.com/Jait-123/linux-hardening-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/Jait-123/linux-hardening-lab/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Endurecimiento de un Ubuntu Server 24.04 LTS desde su instalación por defecto
 hasta una línea base medible y verificable, con la automatización necesaria para
@@ -372,3 +372,7 @@ Todo el trabajo se realizó sobre una máquina virtual propiedad del autor, en u
 red aislada de tipo host-only. En ningún momento se escaneó ni se probó un
 sistema de terceros. La prueba de fuerza bruta se dirigió al servidor propio del
 autor desde su propia estación de trabajo.
+
+## Licencia
+
+[MIT](LICENSE) © 2026 Luis Jair Santa Cruz

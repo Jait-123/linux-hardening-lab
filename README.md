@@ -1,6 +1,6 @@
 # Linux Server Hardening & Security Baseline
 
-[![CI](https://github.com/Jait-123/linux-hardening-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/Jait-123/linux-hardening-lab/actions/workflows/ci.yml)
+[![CI](https://github.com/Jait-123/linux-hardening-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/Jait-123/linux-hardening-lab/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Hardening an Ubuntu Server 24.04 LTS host from its default installation to a
 measured, verifiable baseline — and building the tooling to prove it stays that
@@ -369,3 +369,7 @@ All work was performed on a virtual machine owned by the author, on an isolated
 host-only network. No third-party system was scanned or tested at any point. The
 brute-force test targeted the author's own server from the author's own
 workstation.
+
+## License
+
+[MIT](LICENSE) © 2026 Luis Jair Santa Cruz
