@@ -1,0 +1,6 @@
+# {{ ansible_managed }}
+# Protocolos de red sin uso, con historial de vulnerabilidades.
+{% for p in hardening_blocked_protocols %}
+install {{ p }} /bin/false
+blacklist {{ p }}
+{% endfor %}

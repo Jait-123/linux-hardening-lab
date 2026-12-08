@@ -1,0 +1,12 @@
+---
+# Aplica la linea base de hardening y la verifica con scripts/audit.sh.
+#
+# Uso:
+#   ansible-playbook site.yml --check --diff      # ver que cambiaria
+#   ansible-playbook site.yml                     # aplicar y verificar
+#   ansible-playbook site.yml --tags ssh,firewall # solo algunas areas
+- name: Linea base de hardening (Ubuntu Server 24.04)
+  hosts: servidores
+  become: true
+  roles:
+    - role: hardening

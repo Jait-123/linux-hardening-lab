@@ -1,0 +1,34 @@
+---
+- name: Instalar el servidor OpenSSH
+  ansible.builtin.apt:
+    name: openssh-server
+    state: present
+
+- name: Escribir los avisos legales
+  ansible.builtin.copy:
+    dest: "{{ item }}"
+    content: "{{ hardening_banner_text }}"
+    mode: "0644"
+  loop: [/etc/issue, /etc/issue.net]
+
+# Con la activacion por socket de 24.04, /run/sshd solo existe tras la primera
+# conexion, y sshd -t (validacion) y sshd -T (audit.sh) lo necesitan.
+- name: Asegurar el directorio de separacion de privilegios
+  ansible.builtin.file:
+    path: /run/sshd
+    state: directory
+    mode: "0755"
+
+# sshd aplica el PRIMER valor que lee. El prefijo 00- hace que este archivo
+# gane a 50-cloud-init.conf, que imponia PasswordAuthentication yes
+# (hallazgo 1). audit.sh lo confirma con sshd -T, no leyendo este archivo.
+- name: Desplegar la configuracion endurecida de sshd
+  ansible.builtin.template:
+    src: sshd-hardening.conf.j2
+    dest: "{{ hardening_ssh_dropin }}"
+    mode: "0600"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Validar y recargar sshd
+
+- name: Aplicar la configuracion de sshd antes de seguir
+  ansible.builtin.meta: flush_handlers

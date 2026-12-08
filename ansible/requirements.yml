@@ -1,0 +1,7 @@
+---
+# Colecciones usadas por el rol. Ya vienen incluidas si se instalo el paquete
+# completo "ansible"; con solo ansible-core:
+#   ansible-galaxy collection install -r requirements.yml
+collections:
+  - name: community.general
+  - name: ansible.posix

@@ -288,8 +288,9 @@ Alcance honesto de lo que esta línea base **no** cubre:
 
 ## Mejoras posibles
 
-- Convertir los pasos manuales en un rol de Ansible, haciendo la línea base
-  desplegable en varios hosts.
+- ~~Convertir los pasos manuales en un rol de Ansible~~: primera versión en
+  [`ansible/`](ansible/README.md), pendiente de validar en VM los controles de
+  auditd y LVM.
 - Ejecutar `audit.sh` desde una canalización de CI contra una VM recién
   aprovisionada.
 - Mover la base de AIDE fuera del host y ajustar sus exclusiones.
@@ -336,6 +337,7 @@ Alcance honesto de lo que esta línea base **no** cubre:
 .
 ├── README.md              # versión en inglés
 ├── README.es.md           # este documento
+├── ansible/               # rol que aplica la línea base y la verifica con audit.sh
 ├── scripts/
 │   └── audit.sh           # 46 comprobaciones automatizadas
 └── docs/

@@ -1,0 +1,4 @@
+// {{ ansible_managed }}
+// Reiniciar en una ventana fija: un parche instalado pero no cargado no protege.
+Unattended-Upgrade::Automatic-Reboot "{{ hardening_unattended_reboot | bool | lower }}";
+Unattended-Upgrade::Automatic-Reboot-Time "{{ hardening_unattended_reboot_time }}";

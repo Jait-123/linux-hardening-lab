@@ -1,0 +1,22 @@
+---
+- name: Validar y recargar sshd
+  ansible.builtin.shell: |
+    set -e
+    /usr/sbin/sshd -t
+    systemctl try-reload-or-restart ssh.service
+  changed_when: true
+
+# restart, no "enable --now": si apt ya arranco fail2ban, enable --now no
+# hace nada y jail.local nunca se carga (hallazgo 3 del proyecto).
+- name: Reiniciar fail2ban
+  ansible.builtin.systemd_service:
+    name: fail2ban
+    state: restarted
+
+- name: Cargar reglas de auditd
+  ansible.builtin.command: augenrules --load
+  changed_when: true
+
+- name: Recargar systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true

@@ -1,0 +1,31 @@
+---
+- name: Limite de core dump en 0 para sesiones de usuario
+  ansible.builtin.copy:
+    dest: /etc/security/limits.d/99-hardening-coredump.conf
+    content: |
+      *    hard    core    0
+      *    soft    core    0
+    mode: "0644"
+
+- name: Desactivar volcados de binarios setuid (fs.suid_dumpable = 0)
+  ansible.posix.sysctl:
+    name: fs.suid_dumpable
+    value: "0"
+    sysctl_file: /etc/sysctl.d/60-hardening-coredump.conf
+    reload: true
+
+- name: Directorio de configuracion de systemd-coredump
+  ansible.builtin.file:
+    path: /etc/systemd/coredump.conf.d
+    state: directory
+    mode: "0755"
+
+- name: Desactivar el almacenamiento de systemd-coredump
+  ansible.builtin.copy:
+    dest: /etc/systemd/coredump.conf.d/hardening.conf
+    content: |
+      [Coredump]
+      Storage=none
+      ProcessSizeMax=0
+    mode: "0644"
+  notify: Recargar systemd

@@ -1,0 +1,21 @@
+---
+- name: Instalar fail2ban
+  ansible.builtin.apt:
+    name: [fail2ban, python3-systemd]
+    state: present
+
+- name: Configurar la jail sshd con bloqueo en UFW
+  ansible.builtin.template:
+    src: jail.local.j2
+    dest: /etc/fail2ban/jail.local
+    mode: "0644"
+  notify: Reiniciar fail2ban
+
+- name: Habilitar fail2ban
+  ansible.builtin.systemd_service:
+    name: fail2ban
+    enabled: true
+    state: started
+
+- name: Cargar jail.local antes de seguir
+  ansible.builtin.meta: flush_handlers

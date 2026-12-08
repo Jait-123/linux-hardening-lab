@@ -1,0 +1,44 @@
+---
+# mask cubre tambien la activacion por socket y los reinicios explicitos
+# (needrestart). systemctl mask funciona aunque la unidad no exista.
+# Se usa el comando: el modulo systemd_service falla si la unidad no existe.
+- name: Enmascarar servicios innecesarios
+  ansible.builtin.command: systemctl mask --now {{ item }}  # noqa: command-instead-of-module
+  loop: "{{ hardening_masked_units }}"
+  register: hardening_mask
+  changed_when: "'Created symlink' in hardening_mask.stderr"
+
+- name: Desactivar apport en su configuracion
+  ansible.builtin.lineinfile:
+    path: /etc/default/apport
+    regexp: '^enabled='
+    line: enabled=0
+  failed_when: false
+
+- name: Retirar el servidor de correo
+  ansible.builtin.apt:
+    name: "{{ hardening_removed_packages }}"
+    state: absent
+    purge: true
+    autoremove: true
+
+- name: Bloquear protocolos de red sin uso
+  ansible.builtin.template:
+    src: modprobe-protocolos.conf.j2
+    dest: /etc/modprobe.d/hardening-protocolos.conf
+    mode: "0644"
+
+- name: Listar modulos cargados
+  ansible.builtin.command: lsmod
+  register: hardening_lsmod
+  changed_when: false
+  # Un kernel sin modulos cargables no tiene /proc/modules: nada que descargar.
+  failed_when: false
+
+- name: Descargar los protocolos bloqueados que esten cargados
+  ansible.builtin.command: modprobe -r {{ item }}
+  loop: "{{ hardening_blocked_protocols }}"
+  when:
+    - hardening_lsmod.rc == 0
+    - hardening_lsmod.stdout is search('(?m)^' ~ item ~ '\\s')
+  changed_when: true

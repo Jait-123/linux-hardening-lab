@@ -1,0 +1,37 @@
+---
+- name: Comprobar que la distribucion es Ubuntu 24.04
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.distribution == 'Ubuntu'
+      - ansible_facts.distribution_version is version('24.04', '==')
+    fail_msg: >-
+      Rol probado solo en Ubuntu 24.04 (detectado
+      {{ ansible_facts.distribution }} {{ ansible_facts.distribution_version }}).
+      Usar hardening_force_unsupported_os=true para continuar bajo tu riesgo.
+  when: not hardening_force_unsupported_os | bool
+
+- name: Obtener la cuenta de administracion
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ hardening_admin_user }}"
+    fail_key: false
+
+- name: Comprobar que la cuenta de administracion existe
+  ansible.builtin.assert:
+    that: ansible_facts.getent_passwd[hardening_admin_user] is not none
+    fail_msg: "No existe el usuario {{ hardening_admin_user }}: AllowUsers dejaria el host inaccesible."
+
+- name: Buscar authorized_keys de la cuenta de administracion
+  ansible.builtin.stat:
+    path: "{{ ansible_facts.getent_passwd[hardening_admin_user][4] }}/.ssh/authorized_keys"
+  register: hardening_authkeys
+
+# Evita el bloqueo: se va a desactivar la autenticacion por contrasena.
+- name: Comprobar que hay al menos una llave publica autorizada
+  ansible.builtin.assert:
+    that:
+      - hardening_authkeys.stat.exists
+      - hardening_authkeys.stat.size > 0
+    fail_msg: >-
+      {{ hardening_admin_user }} no tiene llaves en authorized_keys. Se aborta
+      antes de desactivar las contrasenas para no perder el acceso.

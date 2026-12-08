@@ -1,0 +1,58 @@
+---
+- name: Actualizar todos los paquetes
+  ansible.builtin.apt:
+    update_cache: true
+    upgrade: dist
+    autoremove: true
+
+- name: Instalar unattended-upgrades
+  ansible.builtin.apt:
+    name: unattended-upgrades
+    state: present
+
+- name: Activar las actualizaciones periodicas
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+    mode: "0644"
+
+# Archivo propio en vez de editar 50unattended-upgrades: un upgrade del
+# paquete no lo sobrescribe.
+- name: Configurar la ventana de reinicio automatico
+  ansible.builtin.template:
+    src: 52unattended-upgrades-hardening.j2
+    dest: /etc/apt/apt.conf.d/52unattended-upgrades-hardening
+    mode: "0644"
+
+- name: Habilitar unattended-upgrades y los temporizadores de apt
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop:
+    - unattended-upgrades.service
+    - apt-daily.timer
+    - apt-daily-upgrade.timer
+
+- name: Comprobar si el upgrade requiere reinicio
+  ansible.builtin.stat:
+    path: /var/run/reboot-required
+  register: hardening_reboot_required
+
+- name: Reiniciar para cargar el nuevo kernel
+  ansible.builtin.reboot:
+    reboot_timeout: 900
+  when:
+    - hardening_reboot_required.stat.exists
+    - hardening_allow_reboot | bool
+
+- name: Avisar de reinicio pendiente
+  ansible.builtin.debug:
+    msg: >-
+      AVISO: hay un reinicio pendiente. Los parches estan instalados pero el
+      kernel nuevo no esta cargado. Reiniciar o usar hardening_allow_reboot=true.
+  when:
+    - hardening_reboot_required.stat.exists
+    - not hardening_allow_reboot | bool

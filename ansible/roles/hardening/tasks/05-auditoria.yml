@@ -1,0 +1,36 @@
+---
+- name: Instalar auditd
+  ansible.builtin.apt:
+    name: [auditd]
+    state: present
+
+- name: Desplegar las 12 reglas de auditoria
+  ansible.builtin.template:
+    src: audit-hardening.rules.j2
+    dest: "{{ hardening_audit_rules_file }}"
+    mode: "0640"
+  notify: Cargar reglas de auditd
+
+- name: Habilitar auditd
+  ansible.builtin.systemd_service:
+    name: auditd
+    enabled: true
+    state: started
+
+- name: Cargar las reglas en el kernel antes de seguir
+  ansible.builtin.meta: flush_handlers
+
+# Sin recomendados: aide-common recomienda un cliente de correo que arrastra
+# postfix como dependencia (hallazgo del proyecto).
+- name: Instalar AIDE sin paquetes recomendados
+  ansible.builtin.apt:
+    name: [aide, aide-common]
+    state: present
+    install_recommends: false
+
+- name: Crear la base de datos inicial de AIDE
+  ansible.builtin.command: aideinit --yes --force
+  args:
+    creates: /var/lib/aide/aide.db
+  async: "{{ hardening_aide_init_timeout }}"
+  poll: 15

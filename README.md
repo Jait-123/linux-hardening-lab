@@ -288,8 +288,9 @@ Honest scope of what this baseline does **not** cover:
 
 ## Possible improvements
 
-- Convert the manual steps into an Ansible role, making the baseline deployable
-  across hosts.
+- ~~Convert the manual steps into an Ansible role~~: first version in
+  [`ansible/`](ansible/README.md) (Spanish), auditd and LVM controls still to be
+  validated on a VM.
 - Run `audit.sh` from a CI pipeline against a freshly provisioned VM.
 - Move the AIDE database off-host and tune its exclusions.
 - Ship logs to a central collector and alert on auditd events.
@@ -333,6 +334,7 @@ Honest scope of what this baseline does **not** cover:
 .
 ├── README.md              # this document
 ├── README.es.md           # Spanish version
+├── ansible/               # role that applies the baseline and verifies it with audit.sh
 ├── scripts/
 │   └── audit.sh           # 46 automated control checks
 └── docs/
