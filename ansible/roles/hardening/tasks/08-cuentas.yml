@@ -1,0 +1,116 @@
+---
+- name: Instalar pwquality y pwscore
+  ansible.builtin.apt:
+    name: [libpam-pwquality, libpwquality-tools]
+    state: present
+
+# pwquality.conf.d/ NO se lee en Ubuntu 24.04 (hallazgo 4): se edita el
+# archivo principal.
+- name: Politica de calidad de contrasenas
+  ansible.builtin.lineinfile:
+    path: /etc/security/pwquality.conf
+    regexp: '^#?\s*{{ item.key }}\s*='
+    line: "{{ item.key }} = {{ item.value }}"
+  loop: "{{ hardening_pwquality | dict2items }}"
+
+# Sin enforce_for_root, pwquality solo AVISA a root ("BAD PASSWORD") y acepta
+# la contrasena en el segundo intento. Observado en la VM del laboratorio.
+- name: Aplicar la politica de contrasenas tambien a root
+  ansible.builtin.lineinfile:
+    path: /etc/security/pwquality.conf
+    regexp: '^#?\s*enforce_for_root\b'
+    line: enforce_for_root
+
+# ENCRYPT_METHOD y SHA_CRYPT_MIN_ROUNDS de login.defs se mantienen (los usan
+# herramientas de shadow), pero NO deciden el hash de passwd: lo decide
+# pam_unix en common-password. Ver la tarea "Hash SHA-512 ..." mas abajo.
+- name: Parametros de login.defs
+  ansible.builtin.lineinfile:
+    path: /etc/login.defs
+    regexp: '^#?\s*{{ item.key }}\s'
+    line: "{{ item.key }}\t{{ item.value }}"
+  loop:
+    - { key: UMASK, value: "{{ hardening_umask }}" }
+    - { key: PASS_MAX_DAYS, value: "{{ hardening_pass_max_days }}" }
+    - { key: PASS_MIN_DAYS, value: "{{ hardening_pass_min_days }}" }
+    - { key: PASS_WARN_AGE, value: "{{ hardening_pass_warn_age }}" }
+    - { key: ENCRYPT_METHOD, value: SHA512 }
+    - { key: SHA_CRYPT_MIN_ROUNDS, value: "{{ hardening_sha_crypt_min_rounds }}" }
+
+# Verificado en contenedor 24.04 (libpam 1.5.3):
+#   pam_unix con "yescrypt" (defecto)  -> $y$
+#   sin opcion de algoritmo o "sha512" -> $6$ SIN rounds= (5000 por defecto):
+#     pam_unix lee ENCRYPT_METHOD de login.defs pero no SHA_CRYPT_MIN_ROUNDS
+#   "sha512 rounds=640000"             -> $6$rounds=640000$
+# Las rondas solo se aplican al establecer una contrasena nueva.
+- name: Hash SHA-512 en pam_unix con rondas = {{ hardening_sha_crypt_min_rounds }}
+  ansible.builtin.lineinfile:
+    path: /etc/pam.d/common-password
+    regexp: '^(password\s+\[success=1 default=ignore\]\s+pam_unix\.so\s+obscure\s+use_authtok\s+try_first_pass)\b.*$'
+    line: '\1 sha512 rounds={{ hardening_sha_crypt_min_rounds }}'
+    backrefs: true
+
+# backrefs no falla si la linea no coincide: se comprueba el resultado.
+- name: Leer la linea de pam_unix en common-password
+  ansible.builtin.command: grep -E '^password\s.*pam_unix\.so' /etc/pam.d/common-password
+  register: hardening_pam_unix
+  changed_when: false
+  check_mode: false
+
+# En --check la linea aun no se ha reescrito: solo se comprueba en real.
+- name: Comprobar el algoritmo y las rondas de pam_unix
+  when: not ansible_check_mode
+  ansible.builtin.assert:
+    that:
+      - "'sha512' in hardening_pam_unix.stdout"
+      - "('rounds=' ~ hardening_sha_crypt_min_rounds) in hardening_pam_unix.stdout"
+      - "'yescrypt' not in hardening_pam_unix.stdout"
+    fail_msg: "common-password no tiene el formato esperado: {{ hardening_pam_unix.stdout }}"
+
+# login.defs no basta: pam_umask aplica "usergroups" (USERGROUPS_ENAB yes) y
+# convierte 027 en 007, y runuser -l ni siquiera carga common-session. Lo que
+# si leen todas las shells de inicio de sesion (ssh, su -, runuser -l) es
+# /etc/profile.d/. Verificado en contenedor: login.defs+PAM daba 0007/0022.
+- name: Fijar el umask en las shells de inicio de sesion
+  ansible.builtin.copy:
+    dest: /etc/profile.d/99-hardening-umask.sh
+    content: |
+      # Gestionado por Ansible (rol hardening).
+      umask {{ hardening_umask }}
+    mode: "0644"
+
+# La politica de login.defs solo afecta a cuentas nuevas: se aplica tambien
+# a las existentes.
+- name: Caducidad de contrasena en cuentas existentes
+  ansible.builtin.user:
+    name: "{{ item }}"
+    password_expire_max: "{{ hardening_pass_max_days }}"
+    password_expire_warn: "{{ hardening_pass_warn_age }}"
+  loop: "{{ hardening_password_aging_users }}"
+
+- name: Leer los grupos del administrador
+  ansible.builtin.command: id -nG {{ hardening_admin_user }}
+  register: hardening_groups
+  changed_when: false
+  check_mode: false
+
+- name: Retirar pertenencias innecesarias (lxd permite escalar a root)
+  ansible.builtin.command: gpasswd -d {{ hardening_admin_user }} {{ item }}
+  loop: "{{ hardening_removed_groups }}"
+  when: item in hardening_groups.stdout.split()
+  changed_when: true
+
+# Solo se comprueba: borrar o modificar cuentas con UID 0 de forma automatica
+# es demasiado arriesgado. Si falla, lo revisa una persona.
+- name: Leer la base de cuentas
+  ansible.builtin.getent:
+    database: passwd
+
+- name: Comprobar que root es la unica cuenta con UID 0
+  vars:
+    hardening_uid0: >-
+      {{ ansible_facts.getent_passwd | dict2items
+         | selectattr('value.1', 'equalto', '0') | map(attribute='key') | list }}
+  ansible.builtin.assert:
+    that: hardening_uid0 == ['root']
+    fail_msg: "Cuentas con UID 0: {{ hardening_uid0 | join(', ') }}. Revisar a mano."

@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+[DEFAULT]
+bantime  = {{ hardening_f2b_bantime }}
+findtime = {{ hardening_f2b_findtime }}
+maxretry = {{ hardening_f2b_maxretry }}
+# Nunca bloquear la propia maquina.
+ignoreip = 127.0.0.1/8 ::1
+
+[sshd]
+enabled   = true
+backend   = systemd
+maxretry  = {{ hardening_f2b_maxretry }}
+# deny (DROP silencioso) en lugar de reject, coherente con UFW.
+banaction = ufw[blocktype=deny]

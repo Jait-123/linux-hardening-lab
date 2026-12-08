@@ -1,0 +1,36 @@
+---
+# Cierra el ciclo del proyecto: lo aplicado se da por bueno solo cuando
+# audit.sh lo confirma consultando el estado efectivo.
+- name: Aplicar los cambios pendientes antes de verificar
+  ansible.builtin.meta: flush_handlers
+
+- name: Verificacion final
+  # En --check no se ha aplicado nada: auditar ese estado no aporta.
+  when:
+    - hardening_run_audit | bool
+    - not ansible_check_mode
+  block:
+    - name: Copiar audit.sh al host
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../scripts/audit.sh"
+        dest: "{{ hardening_audit_dest }}"
+        mode: "0750"
+
+    - name: Ejecutar audit.sh
+      ansible.builtin.command: "{{ hardening_audit_dest }}"
+      environment:
+        AUDIT_USER: "{{ hardening_admin_user }}"
+        AUDIT_NET: "{{ hardening_admin_net }}"
+      register: hardening_audit
+      changed_when: false
+      failed_when: false
+
+    - name: Resultado de audit.sh
+      ansible.builtin.debug:
+        msg: "{{ hardening_audit.stdout_lines }}"
+
+    - name: Exigir conformidad
+      ansible.builtin.assert:
+        that: hardening_audit.rc == 0
+        fail_msg: "audit.sh devolvio {{ hardening_audit.rc }}: hay controles NO CONFORMES (ver arriba)."
+      when: hardening_audit_strict | bool

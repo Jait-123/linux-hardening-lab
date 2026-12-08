@@ -1,0 +1,21 @@
+## Identidad: usuarios, grupos y contrasenas
+-w /etc/passwd -p wa -k identidad
+-w /etc/shadow -p wa -k identidad
+-w /etc/group -p wa -k identidad
+-w /etc/gshadow -p wa -k identidad
+
+## Escalada de privilegios
+-w /etc/sudoers -p wa -k privilegios
+-w /etc/sudoers.d/ -p wa -k privilegios
+
+## Configuracion de acceso remoto
+-w /etc/ssh/sshd_config -p wa -k acceso-ssh
+-w /etc/ssh/sshd_config.d/ -p wa -k acceso-ssh
+
+## Carga de modulos del kernel
+-w /sbin/insmod -p x -k modulos
+-w /sbin/rmmod -p x -k modulos
+-w /sbin/modprobe -p x -k modulos
+
+## Cambios en la hora del sistema
+-a always,exit -F arch=b64 -S adjtimex,settimeofday,clock_settime -k tiempo

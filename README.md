@@ -128,8 +128,8 @@ whether the host is down, filtered, or simply ignoring them.
 | 17 | AIDE file integrity database | Undetected modification of system files | Logging and Auditing | Test file detected by `aide --check` |
 | 18 | `umask 027` | World-readable files by default | User Accounts and Environment | `runuser -l <user> -c umask` |
 | 19 | Password ageing, applied to **existing** accounts too | Policy written but never enforced retroactively | User Accounts and Environment | `chage -l` |
-| 20 | `pwquality`: 14 chars, 4 character classes | Guessable passwords | User Accounts and Environment | `pwscore` rejects weak passwords with the correct reason |
-| 21 | `SHA_CRYPT_MIN_ROUNDS 640000` | Cheap offline cracking of `/etc/shadow` | User Accounts and Environment | `login.defs`, `ENCRYPT_METHOD SHA512` |
+| 20 | `pwquality`: 14 chars, 4 character classes, `enforce_for_root` | Guessable passwords | User Accounts and Environment | `pwscore` rejects weak passwords with the correct reason; `passwd` as root rejects them too ([evidence](#passwords-effective-hash-rounds-and-policy-enforced-for-root)) |
+| 21 | SHA-512 with 640,000 rounds (`sha512 rounds=640000` in `pam_unix`) | Cheap offline cracking of `/etc/shadow` | User Accounts and Environment | `$6$rounds=640000$` prefix in `/etc/shadow` ([evidence](#passwords-effective-hash-rounds-and-policy-enforced-for-root)) |
 | 22 | Core dumps disabled (limits, sysctl, systemd-coredump, apport) | Secrets written to disk on crash | Process Hardening | `ulimit -c`, `fs.suid_dumpable` |
 | 23 | Unnecessary group memberships removed (`lxd`, `cdrom`, `dip`, `plugdev`) | Privilege escalation bypassing `sudo` | User Accounts and Environment | `id -nG` |
 
@@ -168,6 +168,20 @@ firewall applies the first matching rule, the IP is blocked even though it
 belongs to the permitted network.
 
 ![fail2ban ban and the resulting UFW rule](docs/screenshots/04-fail2ban-ban-ufw.png)
+
+### Passwords: effective hash rounds and policy enforced for root
+
+Before. `SHA_CRYPT_MIN_ROUNDS 640000` was set in `login.defs`, yet
+`/etc/shadow` showed `$6$` **without** `rounds=`: `pam_unix` takes the
+algorithm from `login.defs` but not the rounds, so the default 5,000 applied.
+And without `enforce_for_root`, pwquality only **warned** root and accepted the
+weak password on the second attempt.
+
+After. With `sha512 rounds=640000` on the `pam_unix` line of `common-password`
+and `enforce_for_root` in `pwquality.conf`, the weak password is rejected for
+root too, and the new hash is `$6$rounds=640000$`.
+
+![passwd rejects a weak root password and the hash shows rounds=640000](docs/screenshots/06-password-policy-root.png)
 
 ### `audit.sh`: 46 controls verified
 
@@ -288,8 +302,9 @@ Honest scope of what this baseline does **not** cover:
 
 ## Possible improvements
 
-- Convert the manual steps into an Ansible role, making the baseline deployable
-  across hosts.
+- ~~Convert the manual steps into an Ansible role~~: done in
+  [`ansible/`](ansible/README.md) (Spanish). Validated on the lab VM: 46/46
+  compliant, and a second run reports `changed=0`.
 - Run `audit.sh` from a CI pipeline against a freshly provisioned VM.
 - Move the AIDE database off-host and tune its exclusions.
 - Ship logs to a central collector and alert on auditd events.
@@ -333,6 +348,7 @@ Honest scope of what this baseline does **not** cover:
 .
 ├── README.md              # this document
 ├── README.es.md           # Spanish version
+├── ansible/               # role that applies the baseline and verifies it with audit.sh
 ├── scripts/
 │   └── audit.sh           # 46 automated control checks
 └── docs/

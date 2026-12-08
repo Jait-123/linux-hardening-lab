@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+# Primer archivo leido de sshd_config.d: sus valores prevalecen sobre
+# 50-cloud-init.conf y sobre sshd_config.
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+MaxAuthTries {{ hardening_ssh_max_auth_tries }}
+LoginGraceTime {{ hardening_ssh_login_grace_time }}
+X11Forwarding no
+AllowTcpForwarding no
+AllowAgentForwarding no
+LogLevel VERBOSE
+AllowUsers {{ hardening_admin_user }}
+Banner /etc/issue.net

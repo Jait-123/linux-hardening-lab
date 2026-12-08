@@ -1,0 +1,6 @@
+# Copiar a hosts.ini y ajustar. hosts.ini esta en .gitignore.
+[servidores]
+srv-hardening-01 ansible_host=192.168.56.101 ansible_user=ljair
+
+[servidores:vars]
+ansible_become=true

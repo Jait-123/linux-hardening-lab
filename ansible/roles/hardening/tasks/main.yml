@@ -1,0 +1,47 @@
+---
+# El orden importa: preflight evita dejar el host inaccesible, parches va
+# antes de instalar paquetes y superficie va despues de AIDE para retirar el
+# MTA que llega como dependencia.
+- name: Comprobaciones previas
+  ansible.builtin.import_tasks: 00-preflight.yml
+  tags: [always]
+
+- name: Gestion de parches
+  ansible.builtin.import_tasks: 01-parches.yml
+  tags: [parches]
+
+- name: SSH
+  ansible.builtin.import_tasks: 02-ssh.yml
+  tags: [ssh]
+
+- name: Firewall
+  ansible.builtin.import_tasks: 03-firewall.yml
+  tags: [firewall]
+
+- name: Defensa ante fuerza bruta
+  ansible.builtin.import_tasks: 04-fail2ban.yml
+  tags: [fail2ban]
+
+- name: Auditoria e integridad
+  ansible.builtin.import_tasks: 05-auditoria.yml
+  tags: [auditoria]
+
+- name: Superficie expuesta
+  ansible.builtin.import_tasks: 06-superficie.yml
+  tags: [superficie]
+
+- name: Sistema de archivos
+  ansible.builtin.import_tasks: 07-filesystem.yml
+  tags: [filesystem]
+
+- name: Cuentas y contrasenas
+  ansible.builtin.import_tasks: 08-cuentas.yml
+  tags: [cuentas]
+
+- name: Core dumps
+  ansible.builtin.import_tasks: 09-coredumps.yml
+  tags: [coredumps]
+
+- name: Verificacion con audit.sh
+  ansible.builtin.import_tasks: 99-verificar.yml
+  tags: [verificar]

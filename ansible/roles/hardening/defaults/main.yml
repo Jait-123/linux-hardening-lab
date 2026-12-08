@@ -1,0 +1,77 @@
+---
+# Parametros del entorno. Deben coincidir con AUDIT_USER / AUDIT_NET de
+# scripts/audit.sh: la verificacion final los pasa como variables de entorno.
+hardening_admin_user: ljair
+hardening_admin_net: 192.168.56.0/24
+
+# Distribucion soportada. Fuera de ella el rol se detiene salvo que se fuerce.
+hardening_force_unsupported_os: false
+
+# --- SSH -------------------------------------------------------------------
+hardening_ssh_max_auth_tries: 3
+hardening_ssh_login_grace_time: 30
+hardening_ssh_dropin: /etc/ssh/sshd_config.d/00-hardening.conf
+hardening_banner_text: |
+  ACCESO RESTRINGIDO. Sistema de uso exclusivo para personal autorizado.
+  Toda actividad queda registrada y puede ser auditada. El uso no autorizado
+  esta prohibido y podra ser comunicado a las autoridades competentes.
+
+# --- Superficie expuesta ---------------------------------------------------
+# Se ENMASCARAN (no solo se deshabilitan): needrestart relanzo udisks2 dos
+# veces durante el proyecto, y "disable" no impide un arranque explicito.
+hardening_masked_units:
+  - ModemManager.service
+  - multipathd.service
+  - multipathd.socket
+  - udisks2.service
+  - apport.service
+hardening_blocked_protocols: [dccp, sctp, rds, tipc]
+hardening_removed_packages: [postfix]
+
+# --- Parches ---------------------------------------------------------------
+hardening_unattended_reboot: true
+hardening_unattended_reboot_time: "03:30"
+# Si el upgrade deja /var/run/reboot-required, reiniciar durante la ejecucion.
+hardening_allow_reboot: false
+
+# --- fail2ban --------------------------------------------------------------
+hardening_f2b_maxretry: 3
+hardening_f2b_findtime: 10m
+hardening_f2b_bantime: 1h
+
+# --- Auditoria -------------------------------------------------------------
+hardening_audit_rules_file: /etc/audit/rules.d/50-hardening.rules
+# aideinit recorre todo el sistema de archivos y tarda varios minutos.
+hardening_aide_init_timeout: 3600
+
+# --- Sistema de archivos ---------------------------------------------------
+# Los volumenes LVM se crean en la instalacion; el rol NO reparticiona.
+# Si /var/log no esta en un montaje propio, se detiene (true) o solo avisa.
+hardening_require_log_volumes: true
+hardening_log_mounts:
+  - path: /var/log
+    lv: lv_varlog
+  - path: /var/log/audit
+    lv: lv_varlogaudit
+hardening_log_mount_opts: [nodev, nosuid, noexec]
+
+# --- Cuentas y contrasenas -------------------------------------------------
+hardening_umask: "027"
+hardening_pass_max_days: 365
+hardening_pass_min_days: 1
+hardening_pass_warn_age: 7
+hardening_password_aging_users: ["{{ hardening_admin_user }}"]
+hardening_sha_crypt_min_rounds: 640000
+hardening_pwquality:
+  minlen: 14
+  dcredit: -1
+  ucredit: -1
+  lcredit: -1
+  ocredit: -1
+hardening_removed_groups: [lxd, cdrom, dip, plugdev]
+
+# --- Verificacion ----------------------------------------------------------
+hardening_run_audit: true
+# true: el play falla si audit.sh no devuelve 0.
+hardening_audit_strict: true
+hardening_audit_dest: /usr/local/sbin/audit-hardening.sh

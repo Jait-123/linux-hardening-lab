@@ -1,0 +1,42 @@
+---
+- name: Instalar UFW
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+
+# La regla de SSH va ANTES de activar el firewall para no cortar la sesion.
+- name: Permitir SSH solo desde la red de administracion
+  community.general.ufw:
+    rule: allow
+    from_ip: "{{ hardening_admin_net }}"
+    to_port: "22"
+    proto: tcp
+    comment: ssh-admin
+
+- name: Retirar reglas genericas de SSH abiertas a cualquier origen
+  community.general.ufw:
+    rule: allow
+    to_port: "22"
+    proto: "{{ item }}"
+    delete: true
+  loop: [tcp, any]
+
+- name: Retirar el perfil de aplicacion OpenSSH abierto a cualquier origen
+  community.general.ufw:
+    rule: allow
+    name: OpenSSH
+    delete: true
+  failed_when: false
+
+- name: Politicas por defecto (denegar entrante, permitir saliente)
+  community.general.ufw:
+    default: "{{ item.policy }}"
+    direction: "{{ item.direction }}"
+  loop:
+    - { direction: incoming, policy: deny }
+    - { direction: outgoing, policy: allow }
+
+- name: Activar UFW
+  community.general.ufw:
+    state: enabled
+    logging: "low"

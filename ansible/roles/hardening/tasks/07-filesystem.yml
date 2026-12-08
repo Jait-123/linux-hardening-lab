@@ -1,0 +1,27 @@
+---
+# El rol NO crea volumenes: reparticionar un host en uso no es automatizable
+# de forma segura. Solo endurece las opciones de montaje si el volumen existe.
+- name: Localizar los montajes de logs
+  ansible.builtin.set_fact:
+    hardening_found_mounts: >-
+      {{ ansible_facts.mounts | selectattr('mount', 'in', hardening_log_mounts | map(attribute='path') | list) | list }}
+
+- name: Detener si faltan los volumenes de logs
+  ansible.builtin.assert:
+    that: item.path in (hardening_found_mounts | map(attribute='mount') | list)
+    fail_msg: >-
+      {{ item.path }} no esta en un volumen propio. Se crea en la instalacion
+      (LVM {{ item.lv }}). Poner hardening_require_log_volumes=false para omitir.
+  loop: "{{ hardening_log_mounts }}"
+  when: hardening_require_log_volumes | bool
+
+- name: Aplicar nodev, nosuid y noexec y remontar
+  ansible.posix.mount:
+    path: "{{ item.mount }}"
+    src: "{{ item.device }}"
+    fstype: "{{ item.fstype }}"
+    opts: "{{ (['defaults'] + hardening_log_mount_opts) | join(',') }}"
+    state: mounted
+  loop: "{{ hardening_found_mounts }}"
+  loop_control:
+    label: "{{ item.mount }}"
