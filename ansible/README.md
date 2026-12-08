@@ -62,6 +62,7 @@ Variables principales (`roles/hardening/defaults/main.yml`):
 |---|---|---|
 | Servicios `disable` | Servicios `mask` | `needrestart` relanzó `udisks2` dos veces; `mask` lo impide |
 | umask vía `login.defs` / `common-session` | `/etc/profile.d/99-hardening-umask.sh` | Ver hallazgo abajo |
+| Rondas solo en `login.defs` | `sha512 rounds=640000` en `pam_unix` | `pam_unix` no lee `SHA_CRYPT_MIN_ROUNDS` (hallazgo 2) |
 | AIDE con recomendados (llegó postfix) | `--no-install-recommends` | Evita el MTA en lugar de retirarlo después |
 
 ## Validación de esta versión
@@ -90,7 +91,17 @@ es la configuración efectiva*:
    convierte `027` en `007`. Con `login.defs` + PAM, el contenedor daba `0022`
    o `0007` según el comando. `/etc/profile.d/` lo leen todas las shells de
    inicio de sesión y da `0027` en ambos casos.
-2. **Rondas de hash.** En 24.04 `pam_unix` usa `yescrypt` en
-   `common-password`: tanto `passwd` como `chpasswd` generan hashes `$y$`, así
-   que `ENCRYPT_METHOD SHA512` y `SHA_CRYPT_MIN_ROUNDS 640000` de `login.defs`
-   no tienen efecto. Pendiente de confirmar en la VM del laboratorio.
+2. **Rondas de hash (control #21).** `SHA_CRYPT_MIN_ROUNDS 640000` en
+   `login.defs` no llega a `passwd`. Quien genera el hash es `pam_unix`, en
+   `common-password`. Lo comprobé en el contenedor (libpam 1.5.3):
+
+   | Línea de `pam_unix` | Hash resultante |
+   |---|---|
+   | `yescrypt` (defecto de 24.04) | `$y$…` |
+   | sin algoritmo, o `sha512` | `$6$…` **sin** `rounds=` (5000 rondas) |
+   | `sha512 rounds=640000` | `$6$rounds=640000$…` |
+
+   La VM del laboratorio muestra `$6$` sin `rounds=`, que es la segunda fila.
+   Cambiar la contraseña **no basta**: hace falta `rounds=` en `pam_unix`. El
+   rol lo escribe en `common-password` y comprueba la línea. Las rondas solo
+   se aplican a contraseñas establecidas después del cambio.
