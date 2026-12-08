@@ -128,8 +128,8 @@ no puede distinguir si el host está caído, filtrado o simplemente ignorándole
 | 17 | Base de integridad de archivos con AIDE | Modificación no detectada de archivos del sistema | Registro y auditoría | Archivo de prueba detectado por `aide --check` |
 | 18 | `umask 027` | Archivos legibles por todos por defecto | Cuentas y entorno de usuario | `runuser -l <usuario> -c umask` |
 | 19 | Caducidad de contraseñas, aplicada también a cuentas **existentes** | Política escrita pero nunca aplicada retroactivamente | Cuentas y entorno de usuario | `chage -l` |
-| 20 | `pwquality`: 14 caracteres, 4 clases | Contraseñas adivinables | Cuentas y entorno de usuario | `pwscore` rechaza contraseñas débiles por el motivo correcto |
-| 21 | `SHA_CRYPT_MIN_ROUNDS 640000` | Crackeo offline barato de `/etc/shadow` | Cuentas y entorno de usuario | `login.defs`, `ENCRYPT_METHOD SHA512` |
+| 20 | `pwquality`: 14 caracteres, 4 clases, `enforce_for_root` | Contraseñas adivinables | Cuentas y entorno de usuario | `pwscore` rechaza contraseñas débiles por el motivo correcto; `passwd` como root también las rechaza ([evidencia](#contraseñas-rondas-de-hash-efectivas-y-política-aplicada-a-root)) |
+| 21 | SHA-512 con 640.000 rondas (`sha512 rounds=640000` en `pam_unix`) | Crackeo offline barato de `/etc/shadow` | Cuentas y entorno de usuario | Prefijo `$6$rounds=640000$` en `/etc/shadow` ([evidencia](#contraseñas-rondas-de-hash-efectivas-y-política-aplicada-a-root)) |
 | 22 | Core dumps desactivados (limits, sysctl, systemd-coredump, apport) | Secretos escritos a disco al fallar un proceso | Endurecimiento de procesos | `ulimit -c`, `fs.suid_dumpable` |
 | 23 | Pertenencias a grupos innecesarias retiradas (`lxd`, `cdrom`, `dip`, `plugdev`) | Escalada de privilegios eludiendo `sudo` | Cuentas y entorno de usuario | `id -nG` |
 
@@ -169,6 +169,20 @@ firewall aplica la primera coincidencia, la IP queda bloqueada aunque pertenezca
 a la red autorizada.
 
 ![Bloqueo de fail2ban y la regla resultante en UFW](docs/screenshots/04-fail2ban-ban-ufw.png)
+
+### Contraseñas: rondas de hash efectivas y política aplicada a root
+
+Antes. `SHA_CRYPT_MIN_ROUNDS 640000` estaba en `login.defs`, pero `/etc/shadow`
+mostraba `$6$` **sin** `rounds=`: `pam_unix` toma el algoritmo de `login.defs`
+pero no las rondas, así que se usaban las 5.000 por defecto. Además, sin
+`enforce_for_root`, pwquality solo **avisaba** a root y aceptaba la contraseña
+débil en el segundo intento.
+
+Después. Con `sha512 rounds=640000` en la línea de `pam_unix` de
+`common-password` y `enforce_for_root` en `pwquality.conf`, la contraseña débil
+se rechaza también para root y el hash nuevo es `$6$rounds=640000$`.
+
+![passwd rechaza una contraseña débil de root y el hash muestra rounds=640000](docs/screenshots/06-password-policy-root.png)
 
 ### `audit.sh`: 46 controles verificados
 
