@@ -4,9 +4,11 @@
     name: [auditd]
     state: present
 
+# Copia literal (sin cabecera ansible_managed) del archivo original del
+# laboratorio: asi --diff no muestra cambios en un host ya endurecido.
 - name: Desplegar las 12 reglas de auditoria
-  ansible.builtin.template:
-    src: audit-hardening.rules.j2
+  ansible.builtin.copy:
+    src: hardening.rules
     dest: "{{ hardening_audit_rules_file }}"
     mode: "0640"
   notify: Cargar reglas de auditd
@@ -30,7 +32,9 @@
     state: present
     install_recommends: false
 
+# async no se admite en --check; en modo real "creates" ya la hace idempotente.
 - name: Crear la base de datos inicial de AIDE
+  when: not ansible_check_mode
   ansible.builtin.command: aideinit --yes --force
   args:
     creates: /var/lib/aide/aide.db
