@@ -1,5 +1,5 @@
 ## {{ ansible_managed }}
-## 12 reglas. audit.sh comprueba el total y el numero de reglas por clave.
+## Reglas originales del laboratorio (12). audit.sh comprueba el total y el numero de reglas por clave.
 
 ## Archivos de identidad (4)
 -w /etc/passwd  -p wa -k identidad
@@ -9,16 +9,16 @@
 
 ## Escalada de privilegios (2)
 -w /etc/sudoers   -p wa -k privilegios
--w /etc/sudoers.d -p wa -k privilegios
+-w /etc/sudoers.d/ -p wa -k privilegios
 
 ## Configuracion de SSH (2)
 -w /etc/ssh/sshd_config   -p wa -k acceso-ssh
--w /etc/ssh/sshd_config.d -p wa -k acceso-ssh
+-w /etc/ssh/sshd_config.d/ -p wa -k acceso-ssh
 
-## Carga de modulos del kernel (2)
--w /usr/bin/kmod -p x -k modulos
--a always,exit -F arch=b64 -S init_module,finit_module,delete_module -k modulos
+## Carga de modulos del kernel (3)
+-w /sbin/insmod   -p x -k modulos
+-w /sbin/rmmod    -p x -k modulos
+-w /sbin/modprobe -p x -k modulos
 
-## Cambios de hora (2)
--a always,exit -F arch=b64 -S adjtimex,settimeofday,clock_settime -k hora
--w /etc/localtime -p wa -k hora
+## Cambios en la hora del sistema (1)
+-a always,exit -F arch=b64 -S adjtimex,settimeofday,clock_settime -k tiempo
