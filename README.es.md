@@ -302,9 +302,9 @@ Alcance honesto de lo que esta línea base **no** cubre:
 
 ## Mejoras posibles
 
-- ~~Convertir los pasos manuales en un rol de Ansible~~: primera versión en
-  [`ansible/`](ansible/README.md), pendiente de validar en VM los controles de
-  auditd y LVM.
+- ~~Convertir los pasos manuales en un rol de Ansible~~: hecho en
+  [`ansible/`](ansible/README.md). Validado en la VM del laboratorio: 46/46
+  conformes y una segunda ejecución con `changed=0`.
 - Ejecutar `audit.sh` desde una canalización de CI contra una VM recién
   aprovisionada.
 - Mover la base de AIDE fuera del host y ajustar sus exclusiones.

@@ -67,19 +67,27 @@ Variables principales (`roles/hardening/defaults/main.yml`):
 
 ## Validación de esta versión
 
-Probado en un contenedor Ubuntu 24.04 con systemd: **36/46 controles
-conformes**, y una segunda ejecución sin cambios (idempotente). Los 10
-restantes **no pueden comprobarse en un contenedor** y quedan pendientes de una
-VM:
+**VM del laboratorio (`svrhardening01`, Ubuntu 24.04), ejecución local:**
 
-- auditd y sus 12 reglas (5): el contenedor no tiene acceso al subsistema de
-  auditoría del kernel. La base de AIDE (1) se generó correctamente al
-  ejecutar `aideinit` por separado.
-- Volúmenes LVM de logs (4): el rol no reparticiona; solo endurece las opciones
-  de montaje si los volúmenes ya existen.
+| Ejecución | `audit.sh` | `PLAY RECAP` |
+|---|---|---|
+| Primera (aplicar) | **46/46 CONFORME** | `ok=63 changed=23 failed=0` |
+| Segunda (idempotencia) | **46/46 CONFORME** | `ok=59 changed=0 failed=0` |
 
-Además, «Ningún protocolo bloqueado está cargado» pasa en el contenedor porque
-su kernel no admite módulos; en una VM sí se comprueba de verdad.
+![Primera ejecución: 46/46 conformes, changed=23](../docs/screenshots/07-ansible-apply.png)
+
+![Segunda ejecución: 46/46 conformes, changed=0](../docs/screenshots/08-ansible-idempotent.png)
+
+Antes, en un contenedor Ubuntu 24.04 con systemd, se validaron 36/46 controles
+y la idempotencia. Los 10 restantes (auditd y sus reglas, AIDE, volúmenes LVM)
+no se pueden comprobar en un contenedor; la VM los cubrió.
+
+Comandos usados en la VM (inventario `local ansible_connection=local`):
+
+```bash
+ansible-playbook site.yml -K --check --diff -e hardening_audit_rules_file=/etc/audit/rules.d/<archivo>.rules
+ansible-playbook site.yml -K -e hardening_audit_rules_file=/etc/audit/rules.d/<archivo>.rules   # dos veces
+```
 
 ## Hallazgos durante la automatización
 

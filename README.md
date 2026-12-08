@@ -302,9 +302,9 @@ Honest scope of what this baseline does **not** cover:
 
 ## Possible improvements
 
-- ~~Convert the manual steps into an Ansible role~~: first version in
-  [`ansible/`](ansible/README.md) (Spanish), auditd and LVM controls still to be
-  validated on a VM.
+- ~~Convert the manual steps into an Ansible role~~: done in
+  [`ansible/`](ansible/README.md) (Spanish). Validated on the lab VM: 46/46
+  compliant, and a second run reports `changed=0`.
 - Run `audit.sh` from a CI pipeline against a freshly provisioned VM.
 - Move the AIDE database off-host and tune its exclusions.
 - Ship logs to a central collector and alert on auditd events.
